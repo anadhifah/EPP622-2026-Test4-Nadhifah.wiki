@@ -58,117 +58,180 @@ fastqc --outdir ./fastqc_output -t 4 /lustre/isaac24/proj/UTK0505/module4_rnaseq
 # summarize with multiqc
 multiqc ./fastqc_output
 ```
+run fastqc.qsh 
+```
+sbatch fastqc.qsh
+```
 
-Make a new directory for minimap2
+copy to laptop
+```
+scp anadhif1@login1.isaac.utk.edu:/lustre/isaac24/proj/UTK0505/anadhif1/rnaseq/01_fastqc/multiqc_report.html .
+```
+
+Make a new directory for STAR
 ```bash
 cd ..
-mkdir 02_minimap2
-cd 02_minimap2
+mkdir 02_star
+cd 02_star
 ```
-Create the script 'minimap.sqh' to work in slurm 
+making an index for the reference genome using slurm. Create the script 'index.qsh' to work in slurm 
 ```bash
-nano minimap.qsh
+nano index.qsh
 
 #!/bin/bash
-#SBATCH --job-name minimap2
+#SBATCH --job-name star_index
 #SBATCH --nodes=1
 #SBATCH --cpus-per-task=8
 #SBATCH -A ISAAC-UTK0505
-#SBATCH --partition=campus
-#SBATCH --qos=campus
-#SBATCH --time=08:00:00
-#SBATCH --mem=60G
+#SBATCH --partition=short
+#SBATCH --qos=short
+#SBATCH --time=02:00:00
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=anadhif1@vols.utk.edu
+
+# Activate the conda environment
+eval "$(conda shell.bash hook)"
+conda activate rnaseq
+
+mkdir -p Star_index
+
+STAR \
+--runMode genomeGenerate \
+--genomeDir ./Star_index \
+--genomeFastaFiles /lustre/isaac24/proj/UTK0505/module4_rnaseq_data/data/reference/GCA_000001735.2_TAIR10.1_genomic.fna \
+--runThreadN 8 \
+--genomeSAindexNbases 12 \
+--sjdbGTFfile /lustre/isaac24/proj/UTK0505/module4_rnaseq_data/data/reference/genomic_modified.gff \
+--sjdbGTFtagExonParentTranscript Parent \
+--sjdbGTFtagExonParentGene gene \
+--sjdbGTFtagExonParentGeneName locus_tag \
+--sjdbOverhang 149
+
+```
+mapping reads using STAR. Create the script 'starmap.qsh' to work in slurm 
+```bash
+nano starmap.qsh
+
+#!/bin/bash
+#SBATCH --job-name star
+#SBATCH --nodes=1
+#SBATCH --cpus-per-task=8
+#SBATCH -A ISAAC-UTK0505
+#SBATCH --partition=short
+#SBATCH --qos=short
+#SBATCH --time=02:00:00
+#SBATCH --mail-type=BEGIN,END,FAIL
+#SBATCH --mail-user=anadhif1@vols.utk.edu
+#SBATCH --mem=64G
+
+# Activate the conda environment
+eval "$(conda shell.bash hook)"
+conda activate rnaseq
+
+# Run star on each of the sequence sets
+for R1 in /lustre/isaac24/proj/UTK0505/module4_rnaseq_data/data/raw/*1.fastq.gz
+do
+    # Get R2 name by switching the _1 with _2, retaining the full path
+    R2="${R1/_1.fastq/_2.fastq}"
+
+    # Build a short sample name.
+    # Step 1: ${VAR##*/} removes everything up to and including the last "/", i.e. remove path
+    # Step 2: ${VAR%pattern} removes "pattern" from the END, leaving just the sample name
+    SAMPLE="${R1##*/}"
+    SAMPLE="${SAMPLE%_1.fastq.gz}"
+
+    echo "$R1 $R2 $SAMPLE"
+
+    STAR \
+     --genomeDir ./Star_index \
+     --readFilesIn $R1 $R2 \
+     --readFilesCommand zcat \
+     --outFileNamePrefix ${SAMPLE}. \
+     --outSAMtype BAM SortedByCoordinate \
+     --runThreadN 8 \
+     --outTmpDir ./tmp_${SAMPLE}
+
+done
+```
+run starmap.qsh
+```
+sbatch starmap.qsh
+```
+run multiqc
+```
+multiqc .
+mv multiqc_report.html multiqc_star.html
+```
+copy to laptop
+```
+scp anadhif1@login1.isaac.utk.edu:/lustre/isaac24/proj/UTK0505/anadhif1/rnaseq/02_star/multiqc_star.html .
+```
+Feature Counts
+```
+conda install subread
+```
+
+Make a new directory for Feature Counts
+```bash
+cd ..
+mkdir 03_featureCounts
+cd 03_featureCounts
+```
+Create the script 'featureCounts.qsh' to work in slurm 
+```bash
+nano featureCounts.qsh
+
+#!/bin/bash
+#SBATCH --job-name ftrCnts
+#SBATCH --nodes=1
+#SBATCH --cpus-per-task=8
+#SBATCH -A ISAAC-UTK0505
+#SBATCH --partition=short
+#SBATCH --qos=short
+#SBATCH --time=02:00:00
 #SBATCH --mail-type=BEGIN,END,FAIL
 #SBATCH --mail-user=anadhif1@vols.utk.edu
 
 # Activate the conda environment
 eval "$(conda shell.bash hook)"
-conda activate svs
+conda activate rnaseq
 
-# Run minimap2 on two sequence sets
-for FASTQ in /lustre/isaac24/proj/UTK0505/anadhif1/test3/01_fastplong/*trimmed.fq.gz
+# Run star on each of the sequence sets
+for BAM in /lustre/isaac24/proj/UTK0505/YOURUSERID/rnaseq/2_star/*bam
 do
 
-  # The */ matches any text ending with a forward slash.
-  SAMPLE="${FASTQ##*/}"
-  # second, remove trimmed.fq.gz from the file name
-  SAMPLE="${SAMPLE%.trimmed.fq.gz}"
+    # Build a short sample name. ../02_star/Col_0h_rep1Aligned.sortedByCoord.out.bam
+    # Step 1: ${VAR##*/} removes everything up to and including the last "/", i.e. remove path
+    # Step 2: ${VAR%pattern} removes "pattern" from the END, leaving just the sample name
+    SAMPLE="${BAM##*/}"
+    SAMPLE="${SAMPLE%Aligned.sortedByCoord.out.bam}"
 
-  # minimap2 memory is based on index size; samtools is memory per thread
+    echo "$BAM $SAMPLE"
 
-  minimap2 \
-  -a -x map-hifi \
-  -t 7 \
-  /lustre/isaac24/proj/UTK0505/module3_data/reference_genome/AppSpring_1.0.0_Hap1.Chr.fasta \
-  $FASTQ \
-  | samtools sort -@ 7 -m 6G -O BAM \
-  -o $SAMPLE.bam
-
-  samtools index $SAMPLE.bam
-  samtools stats $SAMPLE.bam > $SAMPLE.stats.txt
-  samtools coverage $SAMPLE.bam > $SAMPLE.coverage.txt
+    featureCounts \
+    -p \
+    -s 2 \
+    -T 8 \
+    -t gene \
+    -g ID \
+    -F GTF \
+    -a /lustre/isaac24/proj/UTK0505/module4_rnaseq_data/data/reference/genomic_modified.gff \
+    -o ${SAMPLE}.counts.txt \
+    $BAM
 done
 ```
-
-Run slurm minimap2.qsh
+run slurm
+```
+sbatch featureCounts.qsh
+```
+run multiqc
 ```bash
-sbatch minimap2.qsh
+multiqc .
+mv multiqc_report.html multiqc_count.html
 ```
-### Path to the stats file from the resulting BAM
+copy to laptop
 ```
-/lustre/isaac24/proj/UTK0505/anadhif1/test3/02_minimap2/CherBrave3.stats.txt
-```
-
-After finishing stem in minimap2, Make a new directory for CuteSV
-```bash
-cd ..
-mkdir 03_cutesv
-cd 03_cutesv
-```
-
-Create the script 'cutesv.qsh' to work in slurm 
-```bash
-nano cutesv.qsh
-
-#!/bin/bash
-#SBATCH --job-name cutesv
-#SBATCH --nodes=1
-#SBATCH --cpus-per-task=8
-#SBATCH -A ISAAC-UTK0505
-#SBATCH --partition=campus
-#SBATCH --qos=campus
-#SBATCH --time=12:00:00
-#SBATCH --mail-type=BEGIN,END,FAIL
-#SBATCH --mail-user=youruserid@vols.utk.edu
-
-# Activate the conda environment
-eval "$(conda shell.bash hook)"
-conda activate svs
-
-# Run cutesv on two sequence sets
-for BAM in /lustre/isaac24/proj/UTK0505/username/test3/02_minimap2/*bam
-do
- # The */ matches any text ending with a forward slash.
-  SAMPLE="${BAM##*/}"
-  # second, remove .bam from the file name
-  SAMPLE="${SAMPLE%.bam}"
-
-  # We need a working directory, separate for each sample, for cutesv
-  mkdir -p ${SAMPLE}_workdir
-
-  cuteSV \
-  $BAM \
-  /lustre/isaac24/proj/UTK0505/module3_data/reference_genome/AppSpring_1.0.0_Hap1.Chr.fasta \
-  $SAMPLE.vcf \
-  ${SAMPLE}_workdir \
-  --max_cluster_bias_INS 1000 \
-  --diff_ratio_merging_INS 0.9 \
-  --max_cluster_bias_DEL 1000 \
-  --diff_ratio_merging_DEL 0.5 \
-  --genotype \
-  --threads 8
-
-done
+scp anadhif1@login1.isaac.utk.edu:/lustre/isaac24/proj/UTK0505/anadhif1/rnaseq/03_featureCounts/multiqc_count.html .
 ```
 
 ### Path to the stats file from the resulting VCF
