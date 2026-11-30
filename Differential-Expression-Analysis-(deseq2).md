@@ -28,34 +28,42 @@ library(DESeq2)
 library(apeglm)
 library(EnhancedVolcano)
 library(ggpubr)
-library(pheatmap)
 ```
-Check working directory and set working directory to "04_deseq2"
+Check working directory and make sure to set working directory to "04_deseq2"
 ```
 getwd()
 #[1] "/nfs/home/anadhif1"
-setwd("/lustre/isaac24/proj/UTK0505/anadhif11/rnaseq/04_deseq2")
+setwd("/lustre/isaac24/proj/UTK0505/anadhif1/rnaseq/04_deseq2")
 ```
 
-# Load counts, Metadata, and Create deseq objects
+# Load counts
 
-Find our counts files in the directory "03_featureCounts"
+Find our counts files (.counts.txt) in the directory "03_featureCounts"
 ```
 count_files <- list.files("../03_featureCounts", pattern = "\\.counts\\.txt$",
                           full.names = TRUE)
-```
-Derive clean sample names from file names (strip path + suffix)
-```
-sample_names <- gsub("\\.counts\\.txt$", "", basename(count_files))
+count_files
+#[1] "../03_featureCounts/Col_0h_rep1..counts.txt" "../03_featureCounts/Col_0h_rep2..counts.txt"
+#[3] "../03_featureCounts/Col_0h_rep3..counts.txt" "../03_featureCounts/Col_3h_rep1..counts.txt"
+#[5] "../03_featureCounts/Col_3h_rep2..counts.txt" "../03_featureCounts/Col_3h_rep3..counts.txt"
+
+# Make clean sample names from file names (remove the paths and extensions)
+sample_names <- gsub("\\.counts\\.txt$", "", basename(count_files)) 
 sample_names
 # [1] "Col_0h_rep1." "Col_0h_rep2." "Col_0h_rep3." "Col_3h_rep1." "Col_3h_rep2." "Col_3h_rep3."
 ```
+# Read the count files and create a count matrix
 In featureCounts, the output format are:
+```
+# Program:featureCounts v2.1.1; Command:"featureCounts" "-p" "-s" "2" "-T" "8" "-t" "gene" "-g" "ID" "-F" "GTF" "-a" "/lustre/isaac24/proj/UTK0505/module4_rnaseq_data/data/reference/genomic_modified.gff" "-o" "Col_0h_rep1..counts.txt" "/lustre/isaac24/proj/UTK0505/anadhif1/rnaseq/02_star/Col_0h_rep1.Aligned.sortedByCoord.out.bam"
+Geneid  Chr     Start   End     Strand  Length  /lustre/isaac24/proj/UTK0505/anadhif1/rnaseq/02_star/Col_0h_rep1.Aligned.sortedByCoord.out.bam
+gene-AT1G01010  CP002684.1      3631    5899    +       2269    674
+```
+In the above example:
 
-Line 1  = "# Program:featureCounts ..." comment (skip with comment.char)
+Line 1  = "# Program:featureCounts ..." We ignore lines beginning with "#" using "comment.char"
 
 Header  = Geneid, Chr, Start, End, Strand, Length, <bam path>  (one sample per file)
-
 We only need the Geneid (col 1) and the count column (last column, named after the bam file path used in the featureCounts command).
 ```
 count_list <- lapply(count_files, function(f) {
@@ -63,17 +71,17 @@ count_list <- lapply(count_files, function(f) {
                     comment.char = "#", check.names = FALSE)
   tab[[ncol(tab)]]          # last column = counts for this sample's bam
 })
-
+# Combine all the counts into one matrix
 count_matrix <- as.data.frame(count_list)
 colnames(count_matrix) <- sample_names
 
-# gene ids (same order/genes across all featureCounts files)
+# Assign gene IDs to the rows (same order/genes across all featureCounts files)
 gene_ids <- rownames(read.table(count_files[1], header = TRUE, sep = "\t",
                                 row.names = 1, comment.char = "#",
                                 check.names = FALSE))
 rownames(count_matrix) <- gene_ids
 
-# make sure counts are integers for DESeq2
+# Make sure counts are integers for DESeq2
 count_matrix[] <- lapply(count_matrix, as.integer)
 
 head(count_matrix)
@@ -84,7 +92,9 @@ head(count_matrix)
 #gene-AT1G01030          251          224          206          314          344          301
 #gene-AT1G01040         2028         2213         1900         2223         2380         2036
 #gene-AT1G03993            0            0            2            4            3            2
+
 ```
+# Create metadata
 Build metadata directly from sample names. The code below is a revised version from the example in the lab due to error message in the DESeq2 object.
 ```
 samples <- data.frame(
@@ -92,9 +102,15 @@ samples <- data.frame(
   time      = sub("^Col_(0h|3h)_rep([0-9]+)[.]?$", "\\1", sample_names),
   replicate = sub("^Col_(0h|3h)_rep([0-9]+)[.]?$", "\\2", sample_names)
 )
+# Convert fields to factors; set "0h" as the reference level
+samples$time      <- factor(samples$time, levels = c("0h", "3h"))
+samples$replicate <- factor(samples$replicate)
+
+# Sanity check: sample order in metadata must match count matrix columns
+stopifnot(all(samples$sample_id == colnames(count_matrix)))
 
 samples
-# sample_id time replicate
+#    sample_id  time replicate
 #1 Col_0h_rep1.   0h         1
 #2 Col_0h_rep2.   0h         2
 #3 Col_0h_rep3.   0h         3
@@ -110,11 +126,11 @@ samples <- data.frame(
   replicate = sub("^Col_(0h|3h)_rep([0-9]+)$", "\\2", sample_names)
 )
 
-# convert fields to factors; set "0h" as the reference level
+# Convert fields to factors; set "0h" as the reference level
 samples$time      <- factor(samples$time, levels = c("0h", "3h"))
 samples$replicate <- factor(samples$replicate)
 
-# sanity check: sample order in metadata must match count matrix columns
+# Sanity check: sample order in metadata must match count matrix columns
 stopifnot(all(samples$sample_id == colnames(count_matrix)))
 samples
 # sample_id time    replicate
@@ -126,14 +142,16 @@ samples
 #6 Col_3h_rep3. <NA> Col_3h_rep3.
 ```
 # Build the DESeq2 object
+We build a DESeq2 object with experimental variable of time changes
 ```
 dds <- DESeqDataSetFromMatrix(
   countData = count_matrix,
   colData   = samples,
-  design    = ~ time
+  design    = ~ time  #investigate how gene expression changes depending on time
 )
 
-dds <- DESeq(dds)
+dds <- DESeq(dds) #this command indicates that DESeq2 performs its main statistical analysis, including normalization, dispersion, fit the statistical model, and perform statistical testing.
+
 ```
 # Make plot dispersion
 ```
