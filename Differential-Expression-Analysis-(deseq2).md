@@ -85,7 +85,25 @@ head(count_matrix)
 #gene-AT1G01040         2028         2213         1900         2223         2380         2036
 #gene-AT1G03993            0            0            2            4            3            2
 ```
-build metadata directly from sample names, e.g. "Col_0h_rep1"
+Build metadata directly from sample names. The code below is a revised version from the example in the lab due to error message in the DESeq2 object.
+```
+samples <- data.frame(
+  sample_id = sample_names,
+  time      = sub("^Col_(0h|3h)_rep([0-9]+)[.]?$", "\\1", sample_names),
+  replicate = sub("^Col_(0h|3h)_rep([0-9]+)[.]?$", "\\2", sample_names)
+)
+
+samples
+# sample_id time replicate
+#1 Col_0h_rep1.   0h         1
+#2 Col_0h_rep2.   0h         2
+#3 Col_0h_rep3.   0h         3
+#4 Col_3h_rep1.   3h         1
+#5 Col_3h_rep2.   3h         2
+#6 Col_3h_rep3.   3h         3
+```
+The code below is the OLD VERSION and it did not work. This is only to show the differences with the revised code in the previous section.
+```
 samples <- data.frame(
   sample_id = sample_names,
   time      = sub("^Col_(0h|3h)_rep[0-9]+$", "\\1", sample_names),
@@ -106,40 +124,25 @@ samples
 #4 Col_3h_rep1. <NA> Col_3h_rep1.
 #5 Col_3h_rep2. <NA> Col_3h_rep2.
 #6 Col_3h_rep3. <NA> Col_3h_rep3.
-
-#Revision on build metadata directly from sample names, e.g. "Col_0h_rep1"
-samples <- data.frame(
-  sample_id = sample_names,
-  time      = sub("^Col_(0h|3h)_rep([0-9]+)[.]?$", "\\1", sample_names),
-  replicate = sub("^Col_(0h|3h)_rep([0-9]+)[.]?$", "\\2", sample_names)
-)
-
-samples
-# sample_id time replicate
-#1 Col_0h_rep1.   0h         1
-#2 Col_0h_rep2.   0h         2
-#3 Col_0h_rep3.   0h         3
-#4 Col_3h_rep1.   3h         1
-#5 Col_3h_rep2.   3h         2
-#6 Col_3h_rep3.   3h         3
-
-################################################################################
-# build the DESeq2 object
-################################################################################
+```
+# Build the DESeq2 object
+```
 dds <- DESeqDataSetFromMatrix(
   countData = count_matrix,
   colData   = samples,
   design    = ~ time
 )
-#Error in DESeqDataSet(se, design = design, ignoreRank) : 
-#variables in design formula cannot contain NA: time
-## Fixed by revising the metadata
-dds <- DESeq(dds)
-# plot dispersion
-plotDispEsts(dds)
-# https://bioconductor.org/packages/devel/bioc/vignettes/DESeq2/inst/doc/DESeq2.html#dispersion-plot-and-fitting-alternatives
 
-################################################################################
+dds <- DESeq(dds)
+```
+# Make plot dispersion
+```
+plotDispEsts(dds)
+#https://bioconductor.org/packages/devel/bioc/vignettes/DESeq2/inst/doc/DESeq2.html#dispersion-plot-and-fitting-alternatives
+```
+<img width="861" height="560" alt="Rplot_dseq2" src="https://github.com/user-attachments/assets/bab45d58-dfc0-44f4-9c44-835dd66a8c1a" />
+Figure 1. Dispersion Plot
+
 # summarize results
 ################################################################################
 # our simple model lets us make a very simple results object
