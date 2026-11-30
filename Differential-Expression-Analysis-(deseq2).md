@@ -11,7 +11,7 @@ Partition: short
 QOS: short
 Hours: 3
 Cores: 4
-Working directory: /lustre/isaac24/proj/UTK0505/YOURUSERID/rnaseq/04_deseq2
+Working directory: /lustre/isaac24/proj/UTK0505/anadhif1/rnaseq/04_deseq2
 And leave the rest alone. 
 ```
 Wait for a moment until it is ready to connect. Then, click connect to start working. We will be in R Studio mode.
