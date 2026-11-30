@@ -233,34 +233,59 @@ It means 3h relative to 0h.
 If we have >2 experimental groups, we may have multiple possible comparisons.
 For example: 3h vs 0h; 24h vs 0h.
 ```
-# perform variance stabilization transformation (move data to a scale less influenced by highly expressed genes)
+# Perform variance stabilization transformation
+This is an important step for data visualization. VST transforms the normalized count data to a scale where the variance is less dependent on the mean expression. It moves data to a scale less influenced by highly expressed genes and makes the expression values more suitable for visualization and clustering.
+
+It is particularly useful for PCA plots, Heatmaps, and Sample clustering.
+```
 vsd <- vst(dds)
+```
 
-# plot a PCA using the vst object, color groups by time (0 vs. 3 hours)
+# Visualization
+## Plot a PCA 
+Using the vst object, color groups by time (0h vs 3h)
+```
 plotPCA(vsd, intgroup = c("time"))
+```
+<img width="861" height="560" alt="Rplot_PCA" src="https://github.com/user-attachments/assets/020bb14d-0342-4940-84b6-9c5e37a40a00" />
+Figure 2. PCA plot
 
-# create a contrast with alpha cutoff (first list item is condition from samples object)
+## Create a contrast with alpha cutoff
+First list item is condition from samples object.
+```
 res_time <- results(dds, alpha = 0.05, contrast = c("time", "3h", "0h"))
-
-# make a MA plot of differential expression
+```
+## MA plot of differential expression
+```
 plotMA(res_time, ylim=c(-12,12))
+```
+<img width="861" height="560" alt="Rplot_MA" src="https://github.com/user-attachments/assets/9326502a-e724-4586-8ed1-d22d69b4e293" />
+Figure 3. MA plot
 
-# now create a contrast in the opposite direction
+Create a contrast in the opposite direction
+```
 res_time <- results(dds, alpha = 0.05, contrast = c("time", "0h", "3h"))
-
-# does the MA plot look identical?
+```
+## Opposite MA plot 
+Does it look identical?
+```
 plotMA(res_time, ylim=c(-12,12))
+```
+<img width="861" height="560" alt="Rplot_MA_opposite" src="https://github.com/user-attachments/assets/d5eadf5b-399e-49f3-8d50-6ebcc6786bdb" />
+Figure 4. Opposite MA plot
 
-# manually filter the file down to desired padj level...
+Extract significantly differentially expressed genes. Manually filter the file down to desired padj level.
+```
 res_sig <- as.data.frame(res[ which(res$padj < 0.05),])
 
-# ...and sort based on log2fold values ()
+# and sort based on log2fold values ()
 res_sig <- res_sig[order(res_sig$padj, -abs(res_sig$log2FoldChange)),]
 
 # write the significant results to file
 write.csv(res_sig, file="star_featurecounts_sig_results.csv")
-
-# make a detailed volcano plot
+```
+## Make a detailed volcano plot
+```
 EnhancedVolcano(res, x = 'log2FoldChange',
                 lab = row.names(res),
                 pCutoff = 1e-100,
@@ -268,13 +293,21 @@ EnhancedVolcano(res, x = 'log2FoldChange',
                 y = 'padj',)
 
 # Lots of possible adjustments, see https://bioconductor.org/packages/3.23/bioc/vignettes/EnhancedVolcano/inst/doc/EnhancedVolcano.html#modify-cut-offs-for-log2fc-and-p-value-specify-title-adjust-point-and-label-size
+```
+<img width="1952" height="875" alt="Rplot_volcano" src="https://github.com/user-attachments/assets/8a3ce832-fd6d-4422-8a98-18360f9d42dc" />
+Figure 5. Volcano plot
 
-# create a plot for a single gene using the normalized counts
+## Create a plot for a single gene using the normalized counts
+```
 plotCounts(dds, gene="gene-AT4G25480", intgroup="time")
 
 # these can get far more complex, e.g. https://www.ncbi.nlm.nih.gov/core/lw/2.0/html/tileshop_pmc/tileshop_pmc_inline.html?title=Click%20on%20image%20to%20zoom&p=PMC3&id=7059448_fpls-11-00180-g001.jpg
+```
+<img width="861" height="560" alt="Rplot_countsAT4G25480" src="https://github.com/user-attachments/assets/5c36bbfb-b887-44ad-a8cd-f85d52c05bfc" />
+Figure 6. Count plot of AT4G25480 gene
 
-# create a heatmap using the vst object from above (top 20 genes based on log2foldChange)
+## Create a heatmap for top 20 genes based on log2foldChange
+```
 top_genes <- rownames(res_sig)[head(order(res_sig$padj, -abs(res_sig$log2FoldChange)), 20)]
 mat <- assay(vsd)[top_genes, ]
 mat <- mat - rowMeans(mat)
@@ -282,16 +315,33 @@ mat <- data.frame(mat)
 
 pheatmap(mat, cluster_rows=TRUE, show_rownames=TRUE,
          cluster_cols=TRUE)
+```
+<img width="861" height="560" alt="Rplot_heatmap" src="https://github.com/user-attachments/assets/80c7ce6d-220b-489f-af7f-b5405e17f649" />
+Figure 7. Heatmap of top 20 genes
 
-##-------------------
-## interactive plot
-## This crashed my R session on isaac, so leaving for the end in case it crashes again
-## Save any code or results before running!
-##-------------------
+## Create a heatmap for top 50 genes based on log2foldChange
+```
+top_genes <- rownames(res_sig)[head(order(res_sig$padj, -abs(res_sig$log2FoldChange)), 50)]
+mat <- assay(vsd)[top_genes, ]
+mat <- mat - rowMeans(mat)
+mat <- data.frame(mat)
+
+pheatmap(mat, cluster_rows=TRUE, show_rownames=TRUE,
+         cluster_cols=TRUE)
+```
+<img width="1730" height="1125" alt="Rplot_heatmap50" src="https://github.com/user-attachments/assets/1f2e5d75-44c5-4de9-9c5a-6df6f9abecb6" />
+Figure 8. Heatmap of top 50 genes
+
+## Interactive plot
+This can crash R session on isaac, so leaving for the end in case it crashes again. Save any code or results before running!
+```
 plotMA(res_time, ylim=c(-12,12))
-
-# run this, then click on a point on the plot, be sure to hit "Finish" in the upper right of the plot
+```
+Run this, then click on a point on the plot, be sure to hit "Finish" in the upper right of the plot.
+```
 idx <- identify(res$baseMean, res$log2FoldChange)
-
-# now see the gene name of that point
+```
+Now see the gene name of that point.
+```
 rownames(res)[idx]
+```
