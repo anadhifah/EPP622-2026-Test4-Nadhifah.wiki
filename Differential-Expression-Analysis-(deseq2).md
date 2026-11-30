@@ -143,35 +143,35 @@ plotDispEsts(dds)
 <img width="861" height="560" alt="Rplot_dseq2" src="https://github.com/user-attachments/assets/bab45d58-dfc0-44f4-9c44-835dd66a8c1a" />
 Figure 1. Dispersion Plot
 
-# summarize results
-################################################################################
-# our simple model lets us make a very simple results object
+# Summarize the results
+The simple model allows us make a very simple results object
+```
 res <- results(dds)
 
 head(res)
-#log2 fold change (MLE): time 3h vs 0h 
-#Wald test p-value: time 3h vs 0h 
-#DataFrame with 6 rows and 6 columns
-#baseMean log2FoldChange     lfcSE      stat     pvalue      padj
-#<numeric>      <numeric> <numeric> <numeric>  <numeric> <numeric>
-#gene-AT1G01010  614.15923     -0.1428600 0.1049340 -1.361428 0.17337852  0.316096
-#gene-AT1G01020  642.99795     -0.0932285 0.1046016 -0.891272 0.37278309  0.546360
-#gene-AT1G03987    0.00000             NA        NA        NA         NA        NA
-#gene-AT1G01030  271.63232      0.4499450 0.1510199  2.979376 0.00288836  0.010732
-#gene-AT1G01040 2120.01043      0.0687299 0.0676324  1.016228 0.30952088  0.481152
-#gene-AT1G03993    1.81673      2.0912888 1.9490096  1.073001 0.28327076  0.451917
+# log2 fold change (MLE): time 3h vs 0h 
+# Wald test p-value: time 3h vs 0h 
+# DataFrame with 6 rows and 6 columns
+#                   baseMean   log2FoldChange    lfcSE        stat        pvalue         padj
+#                  <numeric>      <numeric>    <numeric>    <numeric>     <numeric>   <numeric>
+# gene-AT1G01010   614.15923     -0.1428600    0.1049340    -1.361428    0.17337852    0.316096
+# gene-AT1G01020   642.99795     -0.0932285    0.1046016    -0.891272    0.37278309    0.546360
+# gene-AT1G03987     0.00000             NA           NA           NA            NA          NA
+# gene-AT1G01030   271.63232      0.4499450    0.1510199     2.979376    0.00288836    0.010732
+# gene-AT1G01040  2120.01043      0.0687299    0.0676324     1.016228    0.30952088    0.481152
+# gene-AT1G03993     1.81673      2.0912888    1.9490096     1.073001    0.28327076    0.451917
 
 summary(res)
-#out of 26059 with nonzero total read count
-#adjusted p-value < 0.1
-#LFC > 0 (up)       : 4886, 19%
-#LFC < 0 (down)     : 4501, 17%
-#outliers [1]       : 12, 0.046%
-#low counts [2]     : 2490, 9.6%
-#(mean count < 2)
-#[1] see 'cooksCutoff' argument of ?results
-#[2] see 'independentFiltering' argument of ?results
-
+# out of 26059 with nonzero total read count
+# adjusted p-value < 0.1
+# LFC > 0 (up)       : 4886, 19%
+# LFC < 0 (down)     : 4501, 17%
+# outliers [1]       : 12, 0.046%
+# low counts [2]     : 2490, 9.6%
+# (mean count < 2)
+# [1] see 'cooksCutoff' argument of ?results
+# [2] see 'independentFiltering' argument of ?results
+```
 
 # order the results by smallest padj, then largest absolute log change
 res_ord <- res[order(res$padj, -abs(res$log2FoldChange)),]
