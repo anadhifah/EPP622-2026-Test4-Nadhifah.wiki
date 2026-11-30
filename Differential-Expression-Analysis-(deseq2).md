@@ -150,7 +150,13 @@ dds <- DESeqDataSetFromMatrix(
   design    = ~ time  #investigate how gene expression changes depending on time
 )
 
-dds <- DESeq(dds) #this command indicates that DESeq2 performs its main statistical analysis, including normalization, dispersion, fit the statistical model, and perform statistical testing.
+dds <- DESeq(dds) #this command indicates that DESeq2 performs its main statistical analysis, including
+# estimating size factors
+# estimating dispersions
+# gene-wise dispersion estimates
+# mean-dispersion relationship
+# final dispersion estimates
+# fitting model and testing
 
 ```
 # Make plot dispersion
@@ -162,7 +168,7 @@ plotDispEsts(dds)
 Figure 1. Dispersion Plot
 
 # Summarize the results
-The simple model allows us make a very simple results object
+The simple model (only time changes as a predictor) allows us make a very simple results object
 ```
 res <- results(dds)
 
@@ -190,6 +196,19 @@ summary(res)
 # [1] see 'cooksCutoff' argument of ?results
 # [2] see 'independentFiltering' argument of ?results
 ```
+Interpreting the table (modified from AI)
+```
+baseMean      : The average normalized gene expression across all samples.
+log2FoldChange: How much expression changed between 3h and 0h.
+  Positive value: upregulated (by 2 factor; for example 1: 2x higher; 2: 4x higher)
+  Negative value: downregulated (by 2 factor; for example -1: 2x lower; 2: 4x lower)
+lfcSE         : Sstandard error of the log2 fold-change estimate. It tells us how uncertain the estimated fold change is.
+  Smaller lfcSE : more precise estimate.
+  Larger lfcSE  : less precise estimate.
+stat          : The statistical test statistic used by DESeq2. It reflects the estimated expression change relative to its uncertainty.
+pvalue        : The p-value for the statistical test for that gene. 
+padj          : The adjusted p-value using the Benjamini-Hochberg method by default. Common threshold is <0.05
+```
 
 Now we order the results by smallest "padj" then largest absolute log change
 ```
@@ -199,9 +218,21 @@ res_ord <- res[order(res$padj, -abs(res$log2FoldChange)),]
 write.csv(res_ord, file="star_featurecounts_results.csv")
 ```
 
-# get a list of the groupings (to use in contrasts if > 2 groups are in your design)
+# Get a list of the groupings 
+```
 resultsNames(dds)
-
+#[1] "Intercept"     "time_3h_vs_0h"
+```
+Interpretation
+```
+This step is to use in contrasts if > 2 groups are in our experimental design.
+This asks DESeq2: "What comparisons or coefficients are available in my statistical model?"
+Because we have a time variable with two levels (0h and 3h),
+the important part is "time_3h_vs_0h" This tells us the direction of the comparison.
+It means 3h relative to 0h.
+If we have >2 experimental groups, we may have multiple possible comparisons.
+For example: 3h vs 0h; 24h vs 0h.
+```
 # perform variance stabilization transformation (move data to a scale less influenced by highly expressed genes)
 vsd <- vst(dds)
 
