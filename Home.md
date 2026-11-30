@@ -67,13 +67,13 @@ Rename the file so it is not confused with other multiqc report
 ```bash
 mv multiqc_report.html multiqc_raw.html
 ```
-Copy the multiqc report to local directory in my computer
-```bash
-scp anadhif1@login1.isaac.utk.edu:/lustre/isaac24/proj/UTK0505/anadhif1/rnaseq/01_fastqc/multiqc_raw.html .
-```
 ### Full path to multiqc report for raw dataset
 ```
 /lustre/isaac24/proj/UTK0505/anadhif1/rnaseq/01_fastqc/multiqc_raw.html
+```
+Copy the multiqc report to local directory in my computer
+```bash
+scp anadhif1@login1.isaac.utk.edu:/lustre/isaac24/proj/UTK0505/anadhif1/rnaseq/01_fastqc/multiqc_raw.html .
 ```
 
 ## Mapping with STAR
@@ -119,6 +119,28 @@ STAR \
 --sjdbOverhang 149
 
 ```
+### Full path of star index output
+```
+/lustre/isaac24/proj/UTK0505/anadhif1/rnaseq/02_star/Star_index
+.
+├── Genome
+├── Log.out
+├── SA
+├── SAindex
+├── chrLength.txt
+├── chrName.txt
+├── chrNameLength.txt
+├── chrStart.txt
+├── exonGeTrInfo.tab
+├── exonInfo.tab
+├── geneInfo.tab
+├── genomeParameters.txt
+├── sjdbInfo.txt
+├── sjdbList.fromGTF.out.tab
+├── sjdbList.out.tab
+└── transcriptInfo.tab
+```
+
 Second, map reads using STAR. Create the script 'starmap.qsh' to work in slurm 
 ```bash
 nano starmap.qsh #then write the script below
@@ -175,7 +197,11 @@ multiqc .
 #Rename the file so it is not confused with other multiqc report
 mv multiqc_report.html multiqc_star.html 
 ```
-Copy to laptop
+### Full path to multiqc report for raw dataset
+```
+/lustre/isaac24/proj/UTK0505/anadhif1/rnaseq/02_star/multiqc_star.html
+```
+Copy multiqc report to local directory in my computer
 ```
 scp anadhif1@login1.isaac.utk.edu:/lustre/isaac24/proj/UTK0505/anadhif1/rnaseq/02_star/multiqc_star.html .
 ```
