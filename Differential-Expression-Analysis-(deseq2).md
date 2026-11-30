@@ -173,11 +173,13 @@ summary(res)
 # [2] see 'independentFiltering' argument of ?results
 ```
 
-# order the results by smallest padj, then largest absolute log change
+Now we order the results by smallest "padj" then largest absolute log change
+```
 res_ord <- res[order(res$padj, -abs(res$log2FoldChange)),]
 
-# save the file
+# Save the file
 write.csv(res_ord, file="star_featurecounts_results.csv")
+```
 
 # get a list of the groupings (to use in contrasts if > 2 groups are in your design)
 resultsNames(dds)
