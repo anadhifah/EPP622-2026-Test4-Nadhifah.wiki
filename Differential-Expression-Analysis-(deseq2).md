@@ -50,9 +50,12 @@ sample_names <- gsub("\\.counts\\.txt$", "", basename(count_files))
 sample_names
 # [1] "Col_0h_rep1." "Col_0h_rep2." "Col_0h_rep3." "Col_3h_rep1." "Col_3h_rep2." "Col_3h_rep3."
 ```
-In featureCounts, the output format are.
-Line 1  = "# Program:featureCounts ..." comment (skip with comment.char).
-Header  = Geneid, Chr, Start, End, Strand, Length, <bam path>  (one sample per file).
+In featureCounts, the output format are:
+
+Line 1  = "# Program:featureCounts ..." comment (skip with comment.char)
+
+Header  = Geneid, Chr, Start, End, Strand, Length, <bam path>  (one sample per file)
+
 We only need the Geneid (col 1) and the count column (last column, named after the bam file path used in the featureCounts command).
 ```
 count_list <- lapply(count_files, function(f) {
