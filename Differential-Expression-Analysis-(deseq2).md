@@ -37,22 +37,24 @@ getwd()
 setwd("/lustre/isaac24/proj/UTK0505/anadhif11/rnaseq/04_deseq2")
 ```
 
-################################################################################
-# load counts, metadata, and create deseq objects
-################################################################################
-# Find our counts files
+# Load counts, Metadata, and Create deseq objects
+
+Find our counts files in the directory "03_featureCounts"
+```
 count_files <- list.files("../03_featureCounts", pattern = "\\.counts\\.txt$",
                           full.names = TRUE)
-
-# derive clean sample names from file names (strip path + suffix)
+```
+Derive clean sample names from file names (strip path + suffix)
+```
 sample_names <- gsub("\\.counts\\.txt$", "", basename(count_files))
 sample_names
 # [1] "Col_0h_rep1." "Col_0h_rep2." "Col_0h_rep3." "Col_3h_rep1." "Col_3h_rep2." "Col_3h_rep3."
-# featureCounts output format:
-#   line 1  = "# Program:featureCounts ..." comment (skip with comment.char)
-#   header  = Geneid, Chr, Start, End, Strand, Length, <bam path>  (one sample per file)
-# We only need the Geneid (col 1) and the count column (last column, named
-# after the bam file path used in the featureCounts command).
+```
+In featureCounts, the output format are:
+line 1  = "# Program:featureCounts ..." comment (skip with comment.char)
+header  = Geneid, Chr, Start, End, Strand, Length, <bam path>  (one sample per file)
+We only need the Geneid (col 1) and the count column (last column, named after the bam file path used in the featureCounts command).
+```
 count_list <- lapply(count_files, function(f) {
   tab <- read.table(f, header = TRUE, sep = "\t", row.names = 1,
                     comment.char = "#", check.names = FALSE)
@@ -79,8 +81,8 @@ head(count_matrix)
 #gene-AT1G01030          251          224          206          314          344          301
 #gene-AT1G01040         2028         2213         1900         2223         2380         2036
 #gene-AT1G03993            0            0            2            4            3            2
-
-# build metadata directly from sample names, e.g. "Col_0h_rep1"
+```
+build metadata directly from sample names, e.g. "Col_0h_rep1"
 samples <- data.frame(
   sample_id = sample_names,
   time      = sub("^Col_(0h|3h)_rep[0-9]+$", "\\1", sample_names),
